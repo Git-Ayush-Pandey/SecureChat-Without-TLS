@@ -1,179 +1,137 @@
-# Custom PKI Based Secure Peer-to-Peer Chat Application
+# Secure Chat Application (Custom PKI + ECDHE)
 
-## 📌 Project Overview
-This project implements a **secure peer-to-peer chat application** using a **custom-built Public Key Infrastructure (PKI)**.  
-The system does **NOT** rely on TLS or any existing key-exchange protocol. Instead, it demonstrates how secure communication can be built from first principles using OpenSSL cryptographic primitives.
+This repository contains a **secure chat application** developed as part of an academic assignment.
+The system implements **TLS-like security features without using TLS or any standard key-exchange protocol**.
 
-The project fulfills all requirements of the practical lab assignment and closely mirrors real-world secure communication systems.
+Instead, it uses:
+- A **custom Public Key Infrastructure (PKI)**
+- **Certificate-based authentication**
+- **ECDHE key exchange** for forward secrecy
+- **AES-GCM** for encrypted communication
+- A **multi-client TCP server**
 
 ---
 
-## 🏗️ System Architecture
+## 📁 Project Structure
 
-### Trust Hierarchy
+```
+assignment-1/
+├── ca_services/          # CA registration & entity registration services
+├── roots/                # Root Certificate Authority
+├── intermediate_cas/     # Intermediate Certificate Authorities
+├── servers/              # Secure chat servers
+├── clients/              # Chat clients
+```
+
+Each directory contains its own `README.md` explaining its internal design and usage.
+
+---
+
+## 🔐 Security Architecture
+
 ```
 Root CA
-   └── Intermediate CA
-         └── Chat Peers (Peer A, Peer B)
+   ↓
+Intermediate CA
+   ↓
+Server / Clients
 ```
 
-### Main Components
-- **Root Certificate Authority**
-- **Intermediate Certificate Authority**
-- **CA Registration Service**
-- **End Entity Registration Service**
-- **Chat Peers (Peer A & Peer B)**
-- **Certificate Verification Module**
-- **Custom Handshake & Key Exchange Protocol**
-- **Encrypted Chat Engine**
+- **Root CA**
+  - Self-signed
+  - Trust anchor
+  - Signs Intermediate CA certificates
+
+- **Intermediate CA**
+  - Signed by Root CA
+  - Issues certificates to servers and clients
+  - Maintains certificate index and serial numbers
+
+- **Server & Clients**
+  - Own private keys and certificates
+  - Verify certificate chains up to Root CA
+  - Establish encrypted sessions
 
 ---
 
-## 🔐 Cryptographic Design
+## 🔁 Certificate Lifecycle
 
-| Purpose | Algorithm |
-|------|---------|
-| Key Pairs | RSA 2048 |
-| Certificate Signing | SHA-256 |
-| Session Key Encryption | RSA |
-| Message Encryption | AES-256-GCM |
-| Integrity & Authentication | GCM Tag |
-
-All cryptographic operations are implemented using **OpenSSL EVP APIs**.
+1. Entity generates a **private key** and **CSR**
+2. CSR is sent to **CA Services**
+3. Policy and signature are verified
+4. Certificate is signed by appropriate CA
+5. Certificate is returned and stored
+6. CA index and serial files are updated
 
 ---
 
-## 📁 Project Directory Structure
+## 🤝 Secure Handshake Protocol
 
-```
-IS-Project_1/
-├── root_ca/
-├── intermediate_ca/
-├── ca_registration_service/
-├── end_entity_service/
-└── chat_peers/
-    ├── peerA/
-    └── peerB/
-```
+The custom handshake follows a TLS-like flow:
 
-Each peer contains:
-- `certificate/` – private key, CSR, certificate
-- `trusted_roots/` – trusted root CA
-- `trusted_intermediates/` – trusted intermediate CA
-- `cert_verification/` – certificate validation logic
-- `chat/` – TCP, handshake, encrypted chat code
-
----
-
-## 🧾 Certificate Lifecycle
-
-### 1️⃣ Root CA
-- Generates its own key pair
-- Self-signs root certificate
-- Signs Intermediate CA certificates
-- Stores issued certificates
-
-### 2️⃣ Intermediate CA
-- Receives certificate from Root CA
-- Signs peer certificates
-- Stores issued peer certificates
-
-### 3️⃣ End Entities (Peers)
-- Generate key pair
-- Create CSR
-- CSR validated by End Entity Service
-- Certificate issued by Intermediate CA
-
-All certificate exchanges are **fully automated**.
+1. **TCP connection established**
+2. **Certificate exchange**
+   - Server sends its certificate + Intermediate CA certificate
+   - Client verifies chain using Root CA
+   - Client sends its certificate
+   - Server verifies client certificate
+3. **ECDHE key exchange**
+   - Ephemeral EC key pairs generated
+   - Shared secret derived independently
+4. **Session key derivation**
+   - Shared secret hashed to produce AES key
+5. **Encrypted chat**
+   - Messages encrypted using AES-GCM
+   - Integrity and confidentiality ensured
 
 ---
 
-## 🔄 Custom Handshake Protocol
+## 💬 Chat System
 
-### Step-by-Step Flow
-1. TCP connection established
-2. Client sends HELLO
-3. Certificate exchange (mutual)
-4. Certificate chain validation:
-   ```
-   Peer → Intermediate CA → Root CA
-   ```
-5. Handshake confirmation
-6. Session key exchange
-7. Secure chat begins
-
-If verification fails at any stage, the connection is terminated.
+- TCP-based communication
+- **Thread-per-client server model**
+- Multiple clients can connect simultaneously
+- Each client has:
+  - Independent authentication
+  - Independent session key
+  - Encrypted communication channel
 
 ---
 
-## 🔑 Session Key Exchange
-- Client generates random session key
-- Encrypts it using server’s public key
-- Server decrypts using its private key
-- Session key never sent in plaintext
+## 🚫 What Is NOT Used
+
+- ❌ TLS / SSL sockets
+- ❌ OpenSSL high-level TLS APIs
+- ❌ Pre-shared keys
+
+All security logic is **explicitly implemented in code**.
 
 ---
 
-## 🔐 Encrypted Chat
-- Messages encrypted using AES-256-GCM
-- Each message uses:
-  - Fresh IV
-  - Authentication tag
-- Ensures confidentiality + integrity
-- Connection remains alive until `EXIT` message
+## ▶️ How to Run (High-Level)
 
----
+1. Initialize Root CA
+2. Register Intermediate CA
+3. Issue certificates to server and clients
+4. Start server
+5. Start one or more clients
+6. Begin secure encrypted chat
 
-## 🔚 Connection Termination
-- Graceful termination using encrypted `EXIT` message
-- Both peers close TCP sockets cleanly
-- No abrupt termination required
-
----
-
-## ✅ Features Achieved
-- Custom PKI implementation
-- Certificate chain validation
-- Mutual peer authentication
-- Secure key exchange
-- Encrypted peer-to-peer chat
-- No TLS usage
-- Realistic browser-like trust model
-
----
-
-## ⚠️ Limitations
-- No Perfect Forward Secrecy (can be added with ECDH)
-- No certificate revocation (CRL/OCSP)
-- Single-session communication
-
----
-
-## 🚀 Future Improvements
-- Add ECDH for PFS
-- Implement CRL or OCSP
-- Multi-peer group chat
-- Persistent key storage
-- GUI frontend
+Detailed commands are available in subdirectory READMEs.
 
 ---
 
 ## 🎓 Academic Relevance
+
 This project demonstrates:
-- PKI fundamentals
-- Cryptographic protocol design
-- Network security
-- Secure systems engineering
-
-Suitable for:
-- Information Security Labs
-- Cryptography Courses
-- Computer Networks Projects
-- Final Year / Capstone Projects
+- Practical PKI implementation
+- Certificate chain validation
+- Secure key exchange design
+- Forward secrecy
+- Real-world secure system design concepts
 
 ---
 
-## 🏁 Conclusion
-This project successfully builds a secure communication system from scratch using cryptographic primitives and custom protocols, closely simulating real-world secure systems while maintaining full academic integrity.
+## 👨‍💻 Author
 
----
+Developed as part of a Secure Communication / Information Security assignment.

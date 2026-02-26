@@ -1,39 +1,20 @@
+*.o
 *.out
 *.exe
-*.o
-*.a
-*.so
 
-peer_client
-peer_server
+# Compiled binaries (custom names)
+server
+client
+ca_reg
+entity_reg
+root_ca
 root_ca_signer
-intermediate_ca_signer
-request_intermediate_ca
-request_peer_cert
-ca_reg_server
-ee_reg_server
+request_certificate
+client_csr
+server_csr
+int_ca_csr
 
-*.log
-*.tmp
-*.swp
-*.core
-
-chat_peers/**/chat/peer_cert_recv.crt
-chat_peers/**/chat/client.crt
-chat_peers/**/chat/server.crt
-
-root_ca/issued_certs/
-intermediate_ca/issued_certs/
-
-build/
-bin/
-obj/
-
-.vscode/
-.idea/
-*.DS_Store
-Thumbs.db
-
-*~
-*.bak
-*.old
+# OpenSSL / PKI sensitive files
+*.key
+serial.txt
+index.txt
